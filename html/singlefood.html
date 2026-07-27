@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Include header file -->
+{{ header|safe}}
+<body class="hold-transition sidebar-mini" style="cursor:url(/static/unicorn.png), auto;">
+<div class="wrapper">
+  <!-- Main Sidebar Container -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <!-- Brand Logo -->
+    <a href="/" class="brand-link">
+	  <img src="https://cdn-icons-png.flaticon.com/128/1012/1012677.png" style="height:60px;width:60px;" />
+      <span class="brand-text font-weight-light">Nutrition Calc</span>
+    </a>
+    <!-- Sidebar -->
+    <div id="includeSidenav" class="sidebar"></div>
+    <!-- /.sidebar -->
+  </aside>
+
+  <!-- Content Wrapper. Contains page content -->
+  <div class="content-wrapper" style="background-color: #bae3ff;">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h1>Nutrition Calculator</h1>
+          </div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+              <li class="breadcrumb-item active"><a href="/">Home</a></li>
+              <li class="breadcrumb-item active">Single Food</li>
+            </ol>
+          </div>
+        </div>
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <!-- Main content -->
+    <section class="content">
+      <div class="container-fluid">
+        <!-- SELECT2 EXAMPLE -->
+        <div class="card card-purple">
+          <div class="card-header" data-card-widget="collapse">
+            <h3 class="card-title">Search for one or more foods</h3>
+			<div class="card-tools"><i class="fa fa-window-maximize"></i>&nbsp;</div>
+          </div>
+          <div class="card-body">
+			<label>Select a single Food</label>
+            <div class="row">
+				<div class="col-md-5 col-sm-12">
+					<select id="selectedFood" class="form-control select2" style="width: 100%;">
+						<option value="">--- Select ---</option>
+						{% for food in foods %}
+						<option value="{{food.id}}">{{food.description}}</option>
+						{% endfor %}
+					</select>
+					<i style="font-size: 15px;">Select a food from the list to view the nutrients</i>
+				</div>
+				<div class="col-md-1 col-sm-12">
+					<button id="submitSingleFood" class="btn btn-success">Submit</button>
+				</div>
+			</div>
+          </div>
+		</div>
+		<div id="nutritionTableCard" class="card" style="display:none;">
+			<div class="col-md-6 col-xs-12" style="padding:30px;">
+				<table id="nutritionTable" class="table table-bordered table-hover" style="display:none;">
+					<thead>
+						<th>Nutrient Name</th>
+						<th>Amount</th>
+					</thead>
+				  <tbody></tbody>
+				</table>
+            </div>
+        </div>
+      </div>
+    </section>
+    <!-- /.content -->
+  </div>
+  <!-- /.content-wrapper -->
+  <footer class="main-footer" style="background-color: #fce3fb;">
+    <div class="float-right d-none d-sm-block">
+      <!--<b>Version</b> 3.2.0-->
+    </div>
+    <strong>Copyright &copy; 2025 <a href="#">Nutrition Calc</a>.</strong> All rights reserved.
+  </footer>
+
+  <!-- Control Sidebar -->
+  <aside class="control-sidebar control-sidebar-dark">
+    <!-- Control sidebar content goes here -->
+  </aside>
+  <!-- /.control-sidebar -->
+</div>
+<!-- ./wrapper -->
+
+<!-- Include scripts -->
+{{scripts|safe}}
+
+<!-- script to handle the form submission -->
+<script>
+	$(function(){
+		$('#includeSidenav').load("/static/sidenav.html");
+		
+		//Initialize Select2 Elements
+		$('.select2').select2();
+
+		//Initialize Select2 Elements
+		$('.select2bs4').select2({
+		  theme: 'bootstrap4'
+		});
+		
+		$('#nutritionTable').DataTable({
+		  "paging": false,
+		  "lengthChange": false,
+		  "searching": false,
+		  "ordering": false,
+		  "info": false,
+		  "autoWidth": false,
+		  "responsive": true,
+		});
+		
+		$('#submitSingleFood').on('click', function(event){
+			event.preventDefault();
+			$.ajax({
+				url: '/ajax/queryNutrients',
+				data: {'foodId': $('#selectedFood').val()},
+				type: 'POST',
+				success: function(response){
+					var nutrients = JSON.parse(response);
+					tableData = "<thead><th>Nutrient Name</th><th>Amount</th></thead>";
+					for(i=0;i<nutrients.length;i++){
+						tableData = tableData+'<tr><td>'+nutrients[i].nutriname+'</td><td>'+nutrients[i].amount+' '+nutrients[i].unit+'</td></tr>';
+					}
+					$('#nutritionTable').html(tableData);
+					$('#nutritionTable').DataTable().draw();
+					$('#nutritionTable').show();
+					$('#nutritionTableCard').show();
+				}
+			});
+		});
+	});
+		
+</script>
+<script>
+function replaceTextById(elementId, replacementText) {
+    // Get the element by ID
+    const element = document.getElementById(elementId);
+
+    // Check if the element exists
+    if (element) {
+        // Replace the text content of the element
+        element.textContent = replacementText;
+    } else {
+        console.warn(`Element with ID "${elementId}" not found.`);
+    }
+}
+</script>
+<script>
+function replaceTextInTags(tagName, replacementText) {
+    // Get all elements with the specified tag name
+    const elements = document.getElementsByTagName(tagName);
+
+    // Loop through each element with the specified tag
+    for (let element of elements) {
+        // Replace the text content of each element
+        element.textContent = replacementText;
+    }
+}
+</script>
+</body>
+</html>

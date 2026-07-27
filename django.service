@@ -1,0 +1,11 @@
+[Unit]
+Description=Django Webserver
+After=basic.target network.target
+
+[Service]
+Type=simple
+WokringDirectory=/home/webapp/nutrition_calc
+ExecStart=/usr/bin/python3.10 ./manage.py runserver 0.0.0.0:8000
+
+[Install]
+WantedBy=multi-user.target

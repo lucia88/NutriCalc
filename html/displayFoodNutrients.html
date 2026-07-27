@@ -1,0 +1,12 @@
+<html>
+    <title>Nutritents For {{foodName}}</title>
+    <body>
+        <h2>Nutritents For {{foodName}}</h2>
+        <table>
+            <tr><th>Nutrient Name</th><th>Nutrient Amount</th></tr>
+            {% for nutrient in nutrients %}
+            <tr><td>{{nutrient.name}}</td><td>{{nutrient.amount}} {{nutrient.unit}}</td></tr>
+            {% endfor %}
+        </table>
+    </body>
+</html>

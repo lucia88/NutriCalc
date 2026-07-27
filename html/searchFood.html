@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Include header file -->
+{{ header|safe}}
+<body class="hold-transition sidebar-mini" style="cursor:url(/static/unicorn.png), auto;">
+<div class="wrapper">
+  <!-- Main Sidebar Container -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <!-- Brand Logo -->
+    <a href="/" class="brand-link">
+	  <img src="https://cdn-icons-png.flaticon.com/128/1012/1012677.png" style="height:60px;width:60px;" />
+      <span class="brand-text font-weight-light">Nutrition Calc</span>
+    </a>
+    <!-- Sidebar -->
+    <div id="includeSidenav" class="sidebar"></div>
+    <!-- /.sidebar -->
+  </aside>
+
+  <div class="content-wrapper" style="background-color: #bae3ff;">
+    <!-- Content Header (Page header) -->
+    <section class="content-header">
+      <div class="container-fluid">
+        <div class="row mb-2">
+          <div class="col-sm-6">
+            <h1>Nutrition Calculator</h1>
+          </div>
+          <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+              <li class="breadcrumb-item active"><a href="/">Home</a></li>
+              <li class="breadcrumb-item active">Multiple Foods</li>
+            </ol>
+          </div>
+        </div>
+      </div><!-- /.container-fluid -->
+    </section>
+
+    <!-- Main content -->
+    <section class="content">
+      <div class="container-fluid">
+        <div class="card">
+          <div class="card-header" data-card-widget="collapse" style="background-color:#0488e0;color:white;">
+            <h3 class="card-title">Multiple Food Search</h3>
+			<div class="card-tools"><i class="fa fa-window-maximize"></i>&nbsp;</div>
+          </div>
+          <div class="card-body" style="background-color: #dbf1ff;">
+			<div class="row">
+				<div class="col-md-8 col-sm-12">
+					<label>Select Nutrients</label>
+					<select id="selectedNutrients" class="select2" multiple="multiple" style="width: 100%;" style="display:none;">
+						<option value="">--- Select ---</option>
+						{% for nutrient in nutrients %}
+						<option value="{{nutrient.id}}">{{nutrient.description}}</option>
+						{% endfor %}
+					</select>
+				</div>
+			</div>
+			<br/>
+			<div class="row">
+				<div class="col-md-8 col-sm-12">
+					<label>Select Foods To Weigh</label>
+					<div class="row">
+						<div class="col-10">
+							<select id="selectedFood" class="form-control select2" style="width: 100%;">
+								<option value="">--- Select ---</option>
+								{% for food in foods %}
+								<option value="{{food.id}}!{{food.description}}">{{food.description}}</option>
+								{% endfor %}
+							</select>
+						</div>
+						<div class="col-2">
+							<button id="submitAddFood" class="btn btn-success"><i class="fa fa-plus"></i>&nbsp;Add</button>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-4 col-sm-12">	
+					<div style="">
+						<button id="submitCalculateFood" class="btn btn-success" style="background-color: #bd2eff;"><i class="fa fa-calculator"></i>&nbsp;Calculate</button>
+						<button id="submitClearFood" class="btn btn-danger"><i class="fa fa-ban"></i>&nbsp;Clear</button>
+					</div>
+				</div>
+			</div>
+		  </div>
+		</div>
+		<div id="foodWeightCard" class="card" style="display:none;">
+			<div id="foodWeightBox"></div>
+			<div id="foodWeightData" style="display:none;">{}</div>
+		</div>
+		<div id="foodResultsCard" class="card" style="display:none;margin-bottom:30px;padding:30px;">
+			<table id="foodResultsTable" class="table table-bordered table-hover">
+				<thead>
+					<th>Nutrient Name</th>
+					<th>Nutrient Amount</th>
+				</thead>
+				<tbody id="foodResultsTableBody">
+				</tbody>
+			</table>
+		</div>
+      </div>
+    </section>
+  </div>
+  
+  <footer class="main-footer" style="background-color: #fce3fb;">
+    <div class="float-right d-none d-sm-block">
+    </div>
+    <strong>Copyright &copy; 2025 <a href="/">Nutrition Calc</a>.</strong> All rights reserved.
+  </footer>
+</div>
+{{scripts|safe}}
+<script>
+	$(function () {
+		$('#includeSidenav').load("/static/sidenav.html");
+		
+		//Initialize Select2 Elements
+		$('.select2').select2();
+
+		$('#selectedNutrients').show();
+		//Initialize Select2 Elements
+		$('.select2bs4').select2({
+		  theme: 'bootstrap4'
+		});
+		
+		$('#submitAddFood').on('click', function(){
+			$('#foodWeightCard').show();
+			var foodText = $('#selectedFood').val().split('!');
+			$('#foodWeightBox').append('<div class="card" style="margin-bottom:0px;border:0;"><div class="card-body"><div class="row"><div class="col-6">'+foodText[1]+'</div><div class="col-6"><input id="foodWeight_'+foodText[0]+'" type="number" class="form-control" step="0.01" min="0" style="width: 200px;display:inline-block;" />&nbsp;&nbsp;<b>grams</b></div></div></div></div>');		
+			updateFoodWeight();
+			// Keep Track of Food Weight Data
+			var existingData = JSON.parse($('#foodWeightData').text());
+			existingData[foodText[0]] = "";
+			$('#foodWeightData').text(JSON.stringify(existingData));
+		});
+		
+		$('#submitClearFood').on('click', function(){
+			$('#foodWeightData').text('{}');
+			$('#foodWeightBox').text('');
+			$('#foodWeightCard').hide();
+			$('#foodResultsCard').hide();
+		});
+		
+		$('#submitCalculateFood').on('click', function(){
+			var submissionFoods = [];
+			var submissionNutrients = [];
+			var existingData = JSON.parse($('#foodWeightData').text());
+			for (var objectKey in existingData){
+				if (existingData.hasOwnProperty(objectKey)){
+					submissionFoods.push({foodId: objectKey, foodAmount: existingData[objectKey]});
+				}
+			}
+			
+			var existingNutrients = $('#selectedNutrients').val();
+			for (var objectKey in existingNutrients){
+				if (existingNutrients.hasOwnProperty(objectKey)){
+					submissionNutrients.push({nutrientId: existingNutrients[objectKey], nutrientName: ''});
+				}
+			}
+			var foodData = {foods:submissionFoods, nutrients:submissionNutrients};
+			$.ajax({
+				url: '/ajax/calculateNutrients',
+				data: {'data': JSON.stringify(foodData)},
+				type: 'POST',
+				success: function(response){
+					var nutrientData = JSON.parse(response);
+					$('#foodResultsCard').show();
+					var tableData = "";
+					for(var i = 0; i < nutrientData.length; i++){
+						tableData = tableData+'<tr><td>'+nutrientData[i]['name']+'</td><td>'+nutrientData[i]['amount']+'&nbsp;'+nutrientData[i]['units']+'</td></tr>';
+					}
+					$('#foodResultsTableBody').html(tableData);
+				}
+			});
+		});
+		
+		function updateFoodWeight(){
+			$('[id^="foodWeight_"]').on('input', function(event){
+				var foodID = event.currentTarget.id.split('foodWeight_');
+				var existingData = JSON.parse($('#foodWeightData').text());
+				for (var objectKey in existingData){
+					if (existingData.hasOwnProperty(objectKey)){
+						if(foodID[1] = objectKey){
+							existingData[objectKey] = $('#foodWeight_'+objectKey).val();
+							$('#foodWeightData').text(JSON.stringify(existingData));
+						}
+					}
+				}
+			});
+		};
+		
+	});
+</script>
+</body>
+</html>
